@@ -1,0 +1,347 @@
+<!-- DIN 5008 Rechnungsvorlage für Shopify (Deutschland, Kleinunternehmerregelung §19 UStG) -->
+
+<!-- Dokumenteinstellungen -->
+{% assign SETTING_shop_logo = shop_logo_url %}
+{% assign SETTING_shop_logo_width = shop_logo_width %}
+{% assign SETTING_shop_accent_color = shop_accent_color %}
+{% assign SETTING_date_format = "%d.%m.%Y" %}
+{% assign SETTING_show_product_images = false %}
+{% assign SETTING_show_order_number_barcode = false %}
+
+<!-- Absender / Pflichtangaben -->
+{% assign shop_name_text = "" %}
+{% assign shop_address_text = "" %}
+{% assign shop_contact_text = "" %} <!-- z.B. Inhaber, Telefon -->
+{% assign shop_tax_number_text = "Steuernummer: bitte ergänzen" %}
+{% assign shop_iban_text = "IBAN: bitte ergänzen" %}
+{% assign shop_bic_text = "BIC: bitte ergänzen" %}
+{% assign shop_bank_text = "Bank: bitte ergänzen" %}
+{% assign shop_small_business_notice = "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet." %}
+
+<!-- Textbausteine -->
+{% assign TEXT_invoice = "Rechnung" %}
+{% assign TEXT_invoice_number = "Rechnungsnummer" %}
+{% assign TEXT_order_number = "Bestellnummer" %}
+{% assign TEXT_customer_number = "Kundennummer" %}
+{% assign TEXT_invoice_date = "Rechnungsdatum" %}
+{% assign TEXT_service_date = "Leistungsdatum" %}
+{% assign TEXT_payment_method = "Zahlungsart" %}
+{% assign TEXT_due_date = "Fällig bis" %}
+{% assign TEXT_bill_to = "Rechnungsempfänger" %}
+{% assign TEXT_ship_to = "Lieferadresse" %}
+{% assign TEXT_tel = "Tel." %}
+{% assign TEXT_email = "E-Mail" %}
+{% assign TEXT_no_customer_information = "Keine Kundeninformationen" %}
+{% assign TEXT_items = "Artikel" %}
+{% assign TEXT_price = "Einzelpreis" %}
+{% assign TEXT_qty = "Menge" %}
+{% assign TEXT_total = "Gesamt" %}
+{% assign TEXT_sku = "Artikelnummer" %}
+{% assign TEXT_subtotal = "Zwischensumme" %}
+{% assign TEXT_discount = "Rabatt" %}
+{% assign TEXT_shipping = "Versand" %}
+{% assign TEXT_duties = "Einfuhrabgaben" %}
+{% assign TEXT_grand_total = "Rechnungsbetrag" %}
+{% assign TEXT_amount_paid = "Bereits bezahlt" %}
+{% assign TEXT_amount_due = "Offener Betrag" %}
+{% assign TEXT_notes = "Hinweise" %}
+{% assign TEXT_thanks = "Vielen Dank für Ihren Auftrag!" %}
+
+<div class="template-din5008">
+  <div class="sender-line">
+    {% if shop_name_text != blank %}{{ shop_name_text }}{% else %}{{ shop.name }}{% endif %}
+    ·
+    {% if shop_address_text != blank %}
+      {{ shop_address_text }}
+    {% else %}
+      {% if shop.address1 != blank %}{{ shop.address1 }}{% endif %}{% if shop.address2 != blank %}, {{ shop.address2 }}{% endif %}, {% if shop.zip != blank %}{{ shop.zip }} {% endif %}{% if shop.city != blank %}{{ shop.city }}{% endif %}, {{ shop.country }}
+    {% endif %}
+  </div>
+
+  <div class="header-grid">
+    <div class="recipient-window">
+      <p class="subtitle">{{ TEXT_bill_to }}</p>
+      <p>
+        {% assign billing_address = billing_address | default: customer.default_address %}
+        {% if billing_address != blank %}
+          {{ billing_address | format_address }}
+          {% if customer.email != blank %}<br>{{ TEXT_email }} {{ customer.email }}{% endif %}
+          {% if billing_address.phone != blank %}<br>{{ TEXT_tel }} {{ billing_address.phone }}{% endif %}
+        {% elsif customer != blank %}
+          {{ customer.name }}
+          {% if customer.email != blank %}<br>{{ TEXT_email }} {{ customer.email }}{% endif %}
+          {% if customer.phone != blank %}<br>{{ TEXT_tel }} {{ customer.phone }}{% endif %}
+        {% else %}
+          {{ TEXT_no_customer_information }}
+        {% endif %}
+      </p>
+    </div>
+
+    <div class="company-block">
+      {% if SETTING_shop_logo != blank %}
+        {{ SETTING_shop_logo | img_tag: '', 'shop-logo' }}
+      {% else %}
+        <p class="company-name">{% if shop_name_text != blank %}{{ shop_name_text }}{% else %}{{ shop.name }}{% endif %}</p>
+      {% endif %}
+      <p>
+        {% if shop_contact_text != blank %}{{ shop_contact_text }}<br>{% endif %}
+        {% if shop_address_text != blank %}
+          {{ shop_address_text }}
+        {% else %}
+          {% if shop.address1 != blank %}{{ shop.address1 }}{% endif %}{% if shop.address2 != blank %}, {{ shop.address2 }}{% endif %}<br>
+          {% if shop.zip != blank %}{{ shop.zip }} {% endif %}{% if shop.city != blank %}{{ shop.city }}{% endif %}<br>
+          {{ shop.country }}
+        {% endif %}
+        <br>
+        {{ shop_tax_number_text }}<br>
+        <a href="mailto:{{ shop.customer_email }}">{{ shop.customer_email }}</a><br>
+        <a href="https://{{ shop.domain }}">{{ shop.domain }}</a>
+      </p>
+    </div>
+  </div>
+
+  <div class="invoice-title-row">
+    <h1>{{ TEXT_invoice }}</h1>
+  </div>
+
+  <div class="meta-grid">
+    <div><span class="label">{{ TEXT_invoice_number }}:</span> {{ name }}</div>
+    <div><span class="label">{{ TEXT_invoice_date }}:</span> {{ created_at | date: SETTING_date_format }}</div>
+    <div><span class="label">{{ TEXT_order_number }}:</span> {{ order_name | default: name }}</div>
+    <div><span class="label">{{ TEXT_service_date }}:</span> {{ created_at | date: SETTING_date_format }}</div>
+    <div><span class="label">{{ TEXT_customer_number }}:</span> {{ customer.id | default: "-" }}</div>
+    <div>
+      <span class="label">{{ TEXT_payment_method }}:</span>
+      {% if payment_method != blank %}
+        {{ payment_method }}
+      {% else %}
+        -
+      {% endif %}
+    </div>
+    {% if payment_terms != blank %}
+      <div><span class="label">{{ TEXT_due_date }}:</span> {{ payment_terms.current_payment_schedule.due_at | date: SETTING_date_format }}</div>
+    {% endif %}
+  </div>
+
+  {% if shipping_address != blank %}
+    <div class="shipping-block">
+      <p class="subtitle">{{ TEXT_ship_to }}</p>
+      <p>
+        {{ shipping_address | format_address }}
+        {% if shipping_address.phone != blank %}<br>{{ TEXT_tel }} {{ shipping_address.phone }}{% endif %}
+      </p>
+    </div>
+  {% endif %}
+
+  <table class="items-table">
+    <thead>
+      <tr>
+        <th>{{ TEXT_items }}</th>
+        <th class="align-right">{{ TEXT_price }}</th>
+        <th class="align-right">{{ TEXT_qty }}</th>
+        <th class="align-right">{{ TEXT_total }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for line_item in line_items %}
+        {% if line_item.quantity < 1 %}{% continue %}{% endif %}
+        <tr>
+          <td>
+            {{ line_item.product_title }}
+            {% if line_item.variant_title != blank %}<br><span class="muted">{{ line_item.variant_title }}</span>{% endif %}
+            {% if line_item.sku != blank %}<br><span class="muted">{{ TEXT_sku }}: {{ line_item.sku }}</span>{% endif %}
+          </td>
+          <td class="align-right">{{ line_item.price | money }}</td>
+          <td class="align-right">{{ line_item.quantity }}</td>
+          <td class="align-right">{{ line_item.line_price | money }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="totals">
+    {% if total_discounts != 0.0 %}
+      <div class="total-row"><span>{{ TEXT_discount }}</span><span>-{{ total_discounts | money }}</span></div>
+    {% endif %}
+    <div class="total-row"><span>{{ TEXT_subtotal }}</span><span>{{ subtotal_price | money }}</span></div>
+    <div class="total-row"><span>{{ TEXT_shipping }}</span><span>{{ shipping_price | default: 0.0 | money }}</span></div>
+    {% if duties_price != 0.0 %}
+      <div class="total-row"><span>{{ TEXT_duties }}</span><span>{{ duties_price | money }}</span></div>
+    {% endif %}
+    <div class="total-row grand"><span>{{ TEXT_grand_total }} ({{ currency }})</span><span>{{ total_price | money }}</span></div>
+    {% if total_paid != 0.0 %}
+      <div class="total-row"><span>{{ TEXT_amount_paid }}</span><span>{{ total_paid | money }}</span></div>
+    {% endif %}
+    {% if total_due != 0.0 %}
+      <div class="total-row"><span>{{ TEXT_amount_due }}</span><span>{{ total_due | money }}</span></div>
+    {% endif %}
+    <div class="tax-note">{{ shop_small_business_notice }}</div>
+  </div>
+
+  {% if note != blank %}
+    <div class="notes">
+      <p class="subtitle">{{ TEXT_notes }}</p>
+      <p>{{ note | escape | newline_to_br }}</p>
+    </div>
+  {% endif %}
+
+  <div class="payment-footer">
+    <p>
+      {{ TEXT_thanks }}<br>
+      {{ shop_iban_text }} · {{ shop_bic_text }} · {{ shop_bank_text }}
+    </p>
+  </div>
+</div>
+
+<style>
+  .template-din5008 * {
+    font-family: Arial, Helvetica, sans-serif !important;
+    font-size: 10.5pt;
+    line-height: 1.35;
+    color: #111;
+    box-sizing: border-box;
+  }
+
+  .template-din5008 {
+    width: 210mm;
+    min-height: 297mm;
+    margin: 0 auto;
+    padding: 20mm 15mm 20mm 25mm;
+  }
+
+  .template-din5008 .sender-line {
+    font-size: 8.5pt;
+    border-bottom: 0.3pt solid #999;
+    padding-bottom: 2mm;
+    margin-bottom: 15mm;
+  }
+
+  .template-din5008 .header-grid {
+    display: flex;
+    justify-content: space-between;
+    gap: 10mm;
+    margin-bottom: 8mm;
+  }
+
+  .template-din5008 .recipient-window {
+    width: 85mm;
+    min-height: 45mm;
+  }
+
+  .template-din5008 .company-block {
+    width: 75mm;
+    text-align: right;
+  }
+
+  .template-din5008 .shop-logo {
+    max-width: {{ SETTING_shop_logo_width | default: 160 }}px;
+    max-height: 60px;
+    margin-bottom: 4mm;
+  }
+
+  .template-din5008 .company-name {
+    font-weight: 700;
+    font-size: 12pt;
+    color: {{ SETTING_shop_accent_color | default: "#222" }};
+    margin: 0 0 2mm 0;
+  }
+
+  .template-din5008 .subtitle {
+    font-weight: 700;
+    margin: 0 0 1.5mm 0;
+  }
+
+  .template-din5008 .invoice-title-row h1 {
+    font-size: 18pt;
+    margin: 0 0 4mm 0;
+    color: {{ SETTING_shop_accent_color | default: "#222" }};
+  }
+
+  .template-din5008 .meta-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2mm 8mm;
+    margin-bottom: 6mm;
+  }
+
+  .template-din5008 .label {
+    font-weight: 700;
+  }
+
+  .template-din5008 .shipping-block {
+    margin-bottom: 6mm;
+  }
+
+  .template-din5008 .items-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 5mm;
+  }
+
+  .template-din5008 .items-table th,
+  .template-din5008 .items-table td {
+    border-bottom: 0.3pt solid #ccc;
+    padding: 2.2mm 1.5mm;
+    vertical-align: top;
+  }
+
+  .template-din5008 .items-table th {
+    text-align: left;
+    font-weight: 700;
+    border-top: 0.6pt solid #444;
+  }
+
+  .template-din5008 .align-right {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .template-din5008 .muted {
+    color: #666;
+    font-size: 9.5pt;
+  }
+
+  .template-din5008 .totals {
+    width: 70mm;
+    margin-left: auto;
+    margin-top: 6mm;
+  }
+
+  .template-din5008 .total-row {
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 0.3pt solid #ddd;
+    padding: 1.5mm 0;
+  }
+
+  .template-din5008 .total-row.grand {
+    font-weight: 700;
+    border-top: 0.6pt solid #444;
+    border-bottom: 0.6pt solid #444;
+    margin-top: 1.5mm;
+  }
+
+  .template-din5008 .tax-note {
+    margin-top: 4mm;
+    font-size: 9.5pt;
+  }
+
+  .template-din5008 .notes {
+    margin-top: 8mm;
+  }
+
+  .template-din5008 .payment-footer {
+    margin-top: 12mm;
+    border-top: 0.3pt solid #999;
+    padding-top: 4mm;
+  }
+
+  @media print {
+    .template-din5008 {
+      margin: 0;
+      width: auto;
+      min-height: auto;
+      padding: 20mm 15mm 20mm 25mm;
+    }
+  }
+</style>
